@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>La Mascota Feliz Mayorista — Lista de precios</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --brand: #2b7a0b;
+      --brand-dark: #215f08;
+      --bg: #f7f7f7;
+      --text: #222;
+      --muted: #666;
+      --card: #ffffff;
+      --border: #e5e5e5;
+      --accent: #ffcc00;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--brand); color: #fff; padding: 24px 16px; }
+    header .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 8px; }
+    header h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    header p { margin: 0; font-size: 14px; opacity: 0.9; }
+    .toolbar { background: var(--card); border-bottom: 1px solid var(--border); }
+    .toolbar .wrap { max-width: 1100px; margin: 0 auto; padding: 12px 16px; display: grid; gap: 10px; grid-template-columns: 1fr; }
+    .search-row { display: grid; grid-template-columns: 1fr 160px 160px; gap: 10px; }
+    .search-row input, .search-row select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-size: 14px; }
+    .search-row input:focus, .search-row select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(43, 122, 11, 0.15); }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .hint { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { background: #f0f5ef; color: var(--brand-dark); font-weight: 700; text-align: left; padding: 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    tbody td { padding: 10px 12px; border-top: 1px solid var(--border); font-size: 14px; vertical-align: top; }
+    tbody tr:hover { background: #fafafa; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #eef7ea; color: var(--brand-dark); font-size: 12px; border: 1px solid #d8ead4; }
+    .price { font-weight: 700; color: #111; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .empty { padding: 18px; text-align: center; color: var(--muted); }
+    footer { color: #fff; background: #111; margin-top: 24px; }
+    footer .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; display: grid; gap: 6px; }
+    .pill { display: inline-block; background: var(--accent); color: #111; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    @media (max-width: 800px) {
+      .search-row { grid-template-columns: 1fr; }
+      header h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>🐾 La Mascota Feliz Mayorista</h1>
+      <p>Lista general de precios • Actualizada: 25-abr • Sujeto a modificaciones sin previo aviso</p>
+      <p><span class="pill">WhatsApp</span> 1176063844 • 1121843824</p>
+    </div>
+  </header>
+
+    <div class="toolbar">
+      <div class="wrap">
+        <div class="search-row">
+          <input id="searchInput" type="text" placeholder="Buscá por marca, producto o categoría (ej: Royal, Agility, Urinary, Gato, Cachorro)..." />
+          <select id="categorySelect">
+            <option value="">Todas las categorías</option>
+          </select>
+          <select id="brandSelect">
+            <option value="">Todas las marcas</option>
+          </select>
+        </div>
+        <div class="hint">Tip: escribí una palabra clave como “Royal”, “Agility”, “Urinary”, “Pedigree”, “Gato”, “Cachorro”, o combiná filtros.</div>
+      </div>
+    </div>
+
+  <main>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Marca</th>
+            <th>Categoría</th>
+            <th>Presentación</th>
+            <th class="right">Precio mayorista (ARS)</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty" style="display:none;">No hay resultados para tu búsqueda. Probá con otra palabra o quitá filtros.</div>
+    </div>
+    <p class="muted">Los precios pueden cambiar sin previo aviso. Algunos ítems con precio “0” indican momentánea falta de referencia o stock.</p>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>© 2025 La Mascota Feliz Mayorista</div>
+      <div>Burzaco, Provincia de Buenos Aires, Argentina</div>
+    </div>
+  </footer>
+
+  <script>
+    // Utilidad: normalizar textos para búsqueda
+    const norm = s => (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    // Data: TODA la lista del PDF, organizada en objetos
+    // Campos: producto, marca, categoria, presentacion, precio
+    const DATA = [
+      // AGILITY
+      { producto: 'AGILITY GATO', marca: 'AGILITY', categoria: 'Alimento', presentacion: '10 KG', precio: 42000 },
+      { producto: 'AGILITY SALMON', marca: 'AGILITY', categoria: 'Alimento', presentacion: '10 KG', precio: 47000 },
+      { producto: 'AGILITY KITTEN', marca: 'AGILITY', categoria: 'Alimento', presentacion: '10 KG', precio: 45500 },
+      { producto: 'AGILITY URINARY', marca: 'AGILITY', categoria: 'Alimento', presentacion: '10 KG', precio: 43000 },
+      { producto: 'AGILITY PERRO', marca: 'AGILITY', categoria: 'Alimento', presentacion: '20 KG', precio: 42000 },
+      { producto: 'AGILITY CACHORRO', marca: 'AGILITY', categoria: 'Alimento', presentacion: '20 KG', precio: 48500 },
+      { producto: 'SIEGER CRIADORES', marca: 'SIEGER', categoria: 'Alimento', presentacion: '20 KG', precio: 58600 },
+
+      // BAIRES (marca vacía en PDF, se agrupa por proveedor)
+      // KONGO
+      { producto: 'KONGO CACHORRO', marca: 'KONGO', categoria: 'Alimento', presentacion: '21 KG', precio: 26600 },
+      { producto: 'KONGO GATO GOURMET CARNE/POLLO', marca: 'KONGO', categoria: 'Alimento', presentacion: '15 KG', precio: 29200 },
+      { producto: 'KONGO GATO KITTEN', marca: 'KONGO', categoria: 'Alimento', presentacion: '8 KG', precio: 18700 },
+      { producto: 'KONGO GATO SALMON Y ATUN', marca: 'KONGO', categoria: 'Alimento', presentacion: '15 KG', precio: 29200 },
+      { producto: 'KONGO GOLD ADULTO', marca: 'KONGO', categoria: 'Alimento', presentacion: '21 KG', precio: 31100 },
+      { producto: 'KONGO RAZAS PEQUEÑAS', marca: 'KONGO', categoria: 'Alimento', presentacion: '15 KG', precio: 17800 },
+      { producto: 'KONGO TRADICIONAL', marca: 'KONGO', categoria: 'Alimento', presentacion: '21 KG', precio: 22500 },
+
+      // MAINTENANCE
+      { producto: 'MAINTENANCE CRIADORES ADULTO', marca: 'MAINTENANCE', categoria: 'Alimento', presentacion: '22 KG', precio: 21500 },
+      { producto: 'MAINTENANCE CRIADORES CACHORRO', marca: 'MAINTENANCE', categoria: 'Alimento', presentacion: '15 KG', precio: 17000 },
+      { producto: 'MAINTENANCE CRIADORES GATO', marca: 'MAINTENANCE', categoria: 'Alimento', presentacion: '15 KG', precio: 23200 },
+      { producto: 'MAINTENANCE CRIADORES RAZAS PEQUEÑAS', marca: 'MAINTENANCE', categoria: 'Alimento', presentacion: '15 KG', precio: 15500 },
+      { producto: 'MAINTENANCE HIGH PRO CORDERO', marca: 'MAINTENANCE', categoria: 'Alimento', presentacion: '20 KG', precio: 27200 },
+
+      // OLD PRINCE
+      { producto: 'OLD PRINCE CERDO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 46300 },
+      { producto: 'OLD PRINCE CORDERO Y ARROZ CACHORROS', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 57300 },
+      { producto: 'OLD PRINCE CORDERO Y ARROZ GATO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 45500 },
+      { producto: 'OLD PRINCE CORDERO Y ARROZ ADULTO M & L', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 51100 },
+      { producto: 'OLD PRINCE CORDERO Y ARROZ ADULTO SMALL', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 58000 },
+      { producto: 'OLD PRINCE EQUILIBRIUM ADULTO M Y G', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '20 KG', precio: 44800 },
+      { producto: 'OLD PRINCE EQUILIBRIUM ADULTO M/PEQUEÑA', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 40700 },
+      { producto: 'OLD PRINCE EQUILIBRIUM CACHORRO M Y G', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 40700 },
+      { producto: 'OLD PRINCE EQUILIBRIUM CACHORRO M/PEQUEÑA', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 23000 },
+      { producto: 'OLD PRINCE EQUILIBRIUM GATO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 34100 },
+      { producto: 'OLD PRINCE EQUILIBRIUM GATO URINARY', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 38700 },
+      { producto: 'OLD PRINCE PREMIUM ADULTO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '20 KG', precio: 36600 },
+      { producto: 'OLD PRINCE PREMIUM ADULTO CORDERO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '15 KG', precio: 43200 },
+      { producto: 'OLD PRINCE PREMIUM GATO', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 24500 },
+      { producto: 'OLD PRINCE PREMIUM GATO KITTEN', marca: 'OLD PRINCE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 26300 },
+
+      // VORAZ
+      { producto: 'VORAZ CACHORRO', marca: 'VORAZ', categoria: 'Alimento', presentacion: '20 KG', precio: 20600 },
+      { producto: 'VORAZ GATITOS', marca: 'VORAZ', categoria: 'Alimento', presentacion: '15 KG', precio: 23000 },
+      { producto: 'VORAZ GATO', marca: 'VORAZ', categoria: 'Alimento', presentacion: '10 KG', precio: 13600 },
+      { producto: 'VORAZ GATO', marca: 'VORAZ', categoria: 'Alimento', presentacion: '20 KG', precio: 26000 },
+      { producto: 'VORAZ MIX', marca: 'VORAZ', categoria: 'Alimento', presentacion: '20 KG', precio: 14700 },
+      { producto: 'VORAZ PERRO', marca: 'VORAZ', categoria: 'Alimento', presentacion: '20 KG', precio: 14700 },
+
+      // BECHLAB FIPROBIT (pipetas)
+      { producto: 'PIPETA FIPROBIT GATO', marca: 'BECHLAB', categoria: 'Pipetas', presentacion: '', precio: 2100 },
+      { producto: 'PIPETA FIPROBIT 1 A 10 KG', marca: 'BECHLAB', categoria: 'Pipetas', presentacion: '', precio: 2300 },
+      { producto: 'PIPETA FIPROBIT 11 A 20 KG', marca: 'BECHLAB', categoria: 'Pipetas', presentacion: '', precio: 2400 },
+      { producto: 'PIPETA FIPROBIT 20 A 40 KG', marca: 'BECHLAB', categoria: 'Pipetas', presentacion: '', precio: 2800 },
+      { producto: 'PIPETA FIPROBIT 40 A 60 KG', marca: 'BECHLAB', categoria: 'Pipetas', presentacion: '', precio: 3200 },
+
+      // BINKA S.A
+      { producto: 'ULTRA VIGILANTE GEL CUCARACHICIDA', marca: 'BINKA S.A', categoria: 'Control de plagas', presentacion: 'x6G', precio: 2100 },
+
+      // BIOPET
+      { producto: 'BIOPET ADULTO', marca: 'BIOPET', categoria: 'Alimento', presentacion: '20 KG', precio: 20100 },
+      { producto: 'BIOPET ADULTO CORDERO', marca: 'BIOPET', categoria: 'Alimento', presentacion: '20 KG', precio: 23400 },
+      { producto: 'BIOPET ADULTO RAZAS CHICAS', marca: 'BIOPET', categoria: 'Alimento', presentacion: '15 KG', precio: 15300 },
+      { producto: 'BIOPET CACHORRO', marca: 'BIOPET', categoria: 'Alimento', presentacion: '15 KG', precio: 20000 },
+      { producto: 'BIOPET GATO', marca: 'BIOPET', categoria: 'Alimento', presentacion: '10 KG', precio: 16200 },
+
+      // BRAVECTO
+      { producto: 'BRAVECTO 2 A 4.5KG', marca: 'BRAVECTO', categoria: 'Antiparasitarios', presentacion: '', precio: 21500 },
+      { producto: 'BRAVECTO 4.5 A 10KG', marca: 'BRAVECTO', categoria: 'Antiparasitarios', presentacion: '', precio: 22700 },
+      { producto: 'BRAVECTO 10 A 20KG', marca: 'BRAVECTO', categoria: 'Antiparasitarios', presentacion: '', precio: 32100 },
+      { producto: 'BRAVECTO 20 A 40KG', marca: 'BRAVECTO', categoria: 'Antiparasitarios', presentacion: '', precio: 35000 },
+      { producto: 'BRAVECTO 40 A 56KG', marca: 'BRAVECTO', categoria: 'Antiparasitarios', presentacion: '', precio: 38100 },
+
+      // BROUWER
+      { producto: 'ARTRIN X 30 COMP', marca: 'BROUWER', categoria: 'Farmacia', presentacion: '', precio: 13800 },
+      { producto: 'KIL AMBIENTAL', marca: 'BROUWER', categoria: 'Ambiental', presentacion: '440 CC', precio: 4200 },
+      { producto: 'MELTRA GOLD HASTA 20 KG X 2 COMP.', marca: 'BROUWER', categoria: 'Antiparasitarios', presentacion: '', precio: 2000 },
+      { producto: 'MELTRA GOLD HASTA 60 KG X 3 COMP.', marca: 'BROUWER', categoria: 'Antiparasitarios', presentacion: '', precio: 3200 },
+      { producto: 'MELTRA SPOT-ON GATO 4 A 8 KG', marca: 'BROUWER', categoria: 'Antiparasitarios', presentacion: '', precio: 3600 },
+      { producto: 'MELTRA SPOT-ON GATO HASTA 4 KG', marca: 'BROUWER', categoria: 'Antiparasitarios', presentacion: '', precio: 3500 },
+      { producto: 'MELTRA SUSPENSIÓN CACHORRO', marca: 'BROUWER', categoria: 'Antiparasitarios', presentacion: '15 ML', precio: 4000 },
+
+      // POWER (pipetas y comprimidos)
+      { producto: 'PIPETAS 2 A 4 POWER', marca: 'POWER', categoria: 'Pipetas', presentacion: '', precio: 2100 },
+      { producto: 'PIPETAS 5 A 10 POWER', marca: 'POWER', categoria: 'Pipetas', presentacion: '', precio: 2200 },
+      { producto: 'PIPETAS 10 A 20 POWER', marca: 'POWER', categoria: 'Pipetas', presentacion: '', precio: 2400 },
+      { producto: 'PIPETAS 20 A 40 POWER', marca: 'POWER', categoria: 'Pipetas', presentacion: '', precio: 3300 },
+      { producto: 'PIPETAS 40 A 60 POWER', marca: 'POWER', categoria: 'Pipetas', presentacion: '', precio: 5100 },
+      { producto: 'POWER GOLD PULG Y GAR 1 MES 2 A 4.5 KG', marca: 'POWER GOLD', categoria: 'Antiparasitarios', presentacion: '', precio: 9800 },
+      { producto: 'POWER GOLD PULG Y GAR 1 MES 4.6 A 10KG', marca: 'POWER GOLD', categoria: 'Antiparasitarios', presentacion: '', precio: 10100 },
+      { producto: 'POWER GOLD PULG Y GAR 1 MES 10.1 A 20KG', marca: 'POWER GOLD', categoria: 'Antiparasitarios', presentacion: '', precio: 13000 },
+      { producto: 'POWER GOLD PULG Y GAR 1 MES 20.1 A 40KG', marca: 'POWER GOLD', categoria: 'Antiparasitarios', presentacion: '', precio: 14900 },
+      { producto: 'POWER GOLD PULG Y GAR 1 MES 40.1 A 56KG', marca: 'POWER GOLD', categoria: 'Antiparasitarios', presentacion: '', precio: 17100 },
+      { producto: 'POWER TALQUERA KIL', marca: 'POWER', categoria: 'Talquera', presentacion: '100 GR', precio: 5600 },
+      { producto: 'PULGUICIDA COMPRIMIDOS POWER 2 A 5 KG', marca: 'POWER', categoria: 'Antiparasitarios', presentacion: '', precio: 5000 },
+      { producto: 'PULGUICIDA COMPRIMIDOS POWER 5 A 10KG', marca: 'POWER', categoria: 'Antiparasitarios', presentacion: '', precio: 5700 },
+      { producto: 'PULGUICIDA COMPRIMIDOS POWER 10 A 20KG', marca: 'POWER', categoria: 'Antiparasitarios', presentacion: '', precio: 6300 },
+      { producto: 'PULGUICIDA COMPRIMIDOS POWER 20 A 30KG', marca: 'POWER', categoria: 'Antiparasitarios', presentacion: '', precio: 7700 },
+      { producto: 'PULGUICIDA COMPRIMIDOS POWER 30 A 40KG', marca: 'POWER', categoria: 'Antiparasitarios', presentacion: '', precio: 9000 },
+
+      // CEREALES
+      { producto: 'ALPISTE', marca: 'CEREALES', categoria: 'Cereales', presentacion: '10 KG', precio: 21200 },
+      { producto: 'ALPISTE', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 60800 },
+      { producto: 'ARROZ PARTIDO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 27200 },
+      { producto: 'ARROZ SABORIZADO PREMIUM', marca: 'CEREALES', categoria: 'Cereales', presentacion: '15 KG', precio: 15800 },
+      { producto: 'GIRASOL CONFITERO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '20 KG', precio: 16800 },
+      { producto: 'MAÍZ ENTERO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '24 KG', precio: 10700 },
+      { producto: 'MAÍZ ENTERO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '38 KG', precio: 13300 },
+      { producto: 'MAÍZ PARTIDO FINO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '24 KG', precio: 10400 },
+      { producto: 'MAÍZ PARTIDO GRUESO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '24 KG', precio: 10400 },
+      { producto: 'MEZCLA DE CANARIO C/VIT', marca: 'CEREALES', categoria: 'Cereales', presentacion: '10 KG', precio: 21200 },
+      { producto: 'MEZCLA DE CANARIO C/VIT', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 60800 },
+      { producto: 'MEZCLA DE CARDENAL', marca: 'CEREALES', categoria: 'Cereales', presentacion: '10 KG', precio: 7600 },
+      { producto: 'MEZCLA DE CARDENAL', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 21200 },
+      { producto: 'MEZCLA DE GALLINA', marca: 'CEREALES', categoria: 'Cereales', presentacion: '24 KG', precio: 10700 },
+      { producto: 'MIJO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '10 KG', precio: 7600 },
+      { producto: 'MIJO', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 21200 },
+      { producto: 'AVENA', marca: 'CEREALES', categoria: 'Cereales', presentacion: '30 KG', precio: 12400 },
+
+      // COOPERACION
+      { producto: 'COOPERACION GATO PESCADO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '10 KG', precio: 17000 },
+      { producto: 'COOPERACION GATO POLLO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '10 KG', precio: 17000 },
+      { producto: 'COOPERACION CACHORRO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '10 KG', precio: 17500 },
+      { producto: 'COOPERACION CACHORRO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '15 KG', precio: 23100 },
+      { producto: 'COOPERACION PERRO CARNE', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '20 KG', precio: 24100 },
+      { producto: 'COOPERACION PERRO POLLO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '20 KG', precio: 24100 },
+      { producto: 'COOPERACION PERRO CARNE', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '15 KG', precio: 0 },
+      { producto: 'COOPERACION PERRO POLLO', marca: 'COOPERACION', categoria: 'Alimento', presentacion: '15 KG', precio: 0 },
+      { producto: 'PETTING PERRO ADULTO', marca: 'PETTING', categoria: 'Alimento', presentacion: '15 KG', precio: 18000 },
+
+      // ECONOMICOS
+      { producto: 'CANINA', marca: 'ECONOMICOS', categoria: 'Alimento', presentacion: '15 KG', precio: 8500 },
+
+      // ECTHOL
+      { producto: 'ECTHOL 5', marca: 'ECTHOL', categoria: 'Baños', presentacion: '70 ML', precio: 3200 },
+      { producto: 'ECTHOL 5', marca: 'ECTHOL', categoria: 'Baños', presentacion: '120 ML', precio: 4500 },
+
+      // EUKANUBA
+      { producto: 'EUKANUBA ADULTO CORDERO', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 50600 },
+      { producto: 'EUKANUBA ADULTO MEDIUM', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 47700 },
+      { producto: 'EUKANUBA ADULTO RAZAS CHICAS', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 14800 },
+      { producto: 'EUKANUBA ADULTO RAZAS CHICAS', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 49400 },
+      { producto: 'EUKANUBA ADULTO RAZAS GRANDES', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 47400 },
+      { producto: 'EUKANUBA ADULTO SENIOR M/CHICA', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 16000 },
+      { producto: 'EUKANUBA ADULTO WEIGHT R/M', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 16000 },
+      { producto: 'EUKANUBA PUPPY CORDERO', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 52800 },
+      { producto: 'EUKANUBA PUPPY MEDIUM', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 47900 },
+      { producto: 'EUKANUBA PUPPY MEDIUM', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 15100 },
+      { producto: 'EUKANUBA PUPPY RAZAS CHICAS', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 15500 },
+      { producto: 'EUKANUBA PUPPY RAZAS CHICAS', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 50500 },
+      { producto: 'EUKANUBA PUPPY RAZAS GRANDES', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '15 KG', precio: 47900 },
+      { producto: 'EUKANUBA ADULTO SENIOR RAZA GRANDE', marca: 'EUKANUBA', categoria: 'Alimento', presentacion: '3 KG', precio: 15300 },
+
+      // FRONTLINE VET LABS — NEXGARD
+      { producto: 'NEXGARD 2 A 5 KG', marca: 'NEXGARD', categoria: 'Antiparasitarios', presentacion: '', precio: 13100 },
+      { producto: 'NEXGARD 5 A 10 KG', marca: 'NEXGARD', categoria: 'Antiparasitarios', presentacion: '', precio: 14400 },
+      { producto: 'NEXGARD 10 A 25 KG', marca: 'NEXGARD', categoria: 'Antiparasitarios', presentacion: '', precio: 18900 },
+      { producto: 'NEXGARD 25 A 50 KG', marca: 'NEXGARD', categoria: 'Antiparasitarios', presentacion: '', precio: 22200 },
+
+      // GOLOSINAS
+      { producto: 'OREJAS GRANDES', marca: 'GOLOSINAS', categoria: 'Golosinas', presentacion: 'x100U', precio: 28800 },
+      { producto: 'OREJAS SUPER', marca: 'GOLOSINAS', categoria: 'Golosinas', presentacion: 'x130U', precio: 53300 },
+      { producto: 'PALITOS 3/8', marca: 'GOLOSINAS', categoria: 'Golosinas', presentacion: 'x200U', precio: 4600 },
+
+      // GRUPO BONGIOVANNI
+      { producto: 'MATUTE PERRO', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '20 + 2 KG', precio: 13500 },
+      { producto: 'NUTRIBON PLUS CACHORRO', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '15 KG', precio: 17400 },
+      { producto: 'NUTRIBON PLUS GATO', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '20 KG', precio: 31300 },
+      { producto: 'NUTRIBON PLUS PERRO', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '20 KG', precio: 18100 },
+      { producto: 'NUTRIBON PLUS PERRO RAZA PEQUEÑA', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '20 KG', precio: 27100 },
+      { producto: 'NUTRIBON XQ GATO URINARY', marca: 'GRUPO BONGIOVANNI', categoria: 'Alimento', presentacion: '8 KG', precio: 20400 },
+
+      // GRUPO PILAR — 9 LIVES
+      { producto: '9 LIVES CARNE', marca: '9 LIVES', categoria: 'Alimento', presentacion: '15 KG', precio: 35200 },
+      { producto: '9 LIVES GATITOS', marca: '9 LIVES', categoria: 'Alimento', presentacion: '8 KG', precio: 20600 },
+      { producto: '9 LIVES PESCADO', marca: '9 LIVES', categoria: 'Alimento', presentacion: '15 KG', precio: 35200 },
+
+      // HUESOS
+      { producto: 'HUESO GLICINES', marca: 'HUESOS', categoria: 'Huesos', presentacion: '500 GR', precio: 5000 },
+      { producto: 'HUESOS 3/4', marca: 'HUESOS', categoria: 'Huesos', presentacion: 'x30U', precio: 14400 },
+      { producto: 'HUESOS 5/6', marca: 'HUESOS', categoria: 'Huesos', presentacion: 'x10U', precio: 8300 },
+      { producto: 'HUESOS 7/8', marca: 'HUESOS', categoria: 'Huesos', presentacion: 'x5U', precio: 7500 },
+      { producto: 'HUESOS 10/11', marca: 'HUESOS', categoria: 'Huesos', presentacion: '', precio: 2900 },
+      { producto: 'HUESOS 13/14', marca: 'HUESOS', categoria: 'Huesos', presentacion: '', precio: 5000 },
+
+      // KONIG
+      { producto: 'BACTROVET PLATA CURABICHERA', marca: 'KONIG', categoria: 'Farmacia', presentacion: '440 ML', precio: 8000 },
+
+      // ZOETIS — SIMPARICA
+      { producto: 'SIMPARICA 10MG 2.5 A 5 KG', marca: 'SIMPARICA', categoria: 'Antiparasitarios', presentacion: '', precio: 11100 },
+      { producto: 'SIMPARICA 20MG 5 A 10 KG', marca: 'SIMPARICA', categoria: 'Antiparasitarios', presentacion: '', precio: 11300 },
+      { producto: 'SIMPARICA 40MG 10 A 20 KG', marca: 'SIMPARICA', categoria: 'Antiparasitarios', presentacion: '', precio: 14800 },
+      { producto: 'SIMPARICA 80MG 20 A 40 KG', marca: 'SIMPARICA', categoria: 'Antiparasitarios', presentacion: '', precio: 17300 },
+      { producto: 'SIMPARICA 120MG 40 A 60 KG', marca: 'SIMPARICA', categoria: 'Antiparasitarios', presentacion: '', precio: 20300 },
+
+      // LINEA EXCELLENT
+      { producto: 'EXCELLENT FORMULA GATO', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 58300 },
+      { producto: 'EXCELLENT GATO', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '7.5 KG', precio: 41800 },
+      { producto: 'EXCELLENT GATO', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 81600 },
+      { producto: 'EXCELLENT GATO URINARY', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 94600 },
+      { producto: 'EXCELLENT GATO URINARY', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '7.5 KG', precio: 48700 },
+      { producto: 'EXCELLENT KITTEN', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '7.5 KG', precio: 46800 },
+      { producto: 'EXCELLENT PERRO ADULT SKIN CARE', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 49800 },
+      { producto: 'EXCELLENT PERRO ADULT RAZA PEQUEÑA', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 49500 },
+      { producto: 'EXCELLENT PERRO ADULT FORMULA', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '20 KG', precio: 42900 },
+      { producto: 'EXCELLENT PERRO ADULT SENIOR', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 51700 },
+      { producto: 'EXCELLENT PERRO ADULTO POLLO', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '20 KG', precio: 51100 },
+      { producto: 'EXCELLENT PERRO PUPPY FORMULA', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '20 KG', precio: 48500 },
+      { producto: 'EXCELLENT PERRO PUPPY POLLO', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '20 KG', precio: 64400 },
+      { producto: 'EXCELLENT PERRO RED/CALORIES', marca: 'EXCELLENT', categoria: 'Alimento', presentacion: '15 KG', precio: 54200 },
+
+      // LINEA IAMS
+      { producto: 'IAMS CAT ADULTO', marca: 'IAMS', categoria: 'Alimento', presentacion: '15 KG', precio: 88000 },
+
+      // LINEA INFINITY
+      { producto: 'INFINITY GATO', marca: 'INFINITY', categoria: 'Alimento', presentacion: '10 KG', precio: 19700 },
+      { producto: 'INFINITY ADULTO', marca: 'INFINITY', categoria: 'Alimento', presentacion: '20 KG', precio: 31900 },
+      { producto: 'INFINITY ADULTO RAZAS CHICAS', marca: 'INFINITY', categoria: 'Alimento', presentacion: '15 KG', precio: 24100 },
+      { producto: 'INFINITY CACHORRO', marca: 'INFINITY', categoria: 'Alimento', presentacion: '10 KG', precio: 19800 },
+      { producto: 'INFINITY CACHORRO', marca: 'INFINITY', categoria: 'Alimento', presentacion: '21 KG', precio: 0 },
+      { producto: 'INFINITY GATITOS', marca: 'INFINITY', categoria: 'Alimento', presentacion: '10 KG', precio: 23800 },
+
+      // LINEA PROPLAN
+      { producto: 'PROPLAN ADULTO', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '15 KG', precio: 77000 },
+      { producto: 'PROPLAN ADULTO AC/MIND RAZAS PEQUEÑAS', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 54500 },
+      { producto: 'PROPLAN ADULTO AC/MIND', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '15 KG', precio: 85800 },
+      { producto: 'PROPLAN ADULTO LIGHT RAZAS PEQUEÑAS', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 58300 },
+      { producto: 'PROPLAN ADULTO RED/CALORIES', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '12 KG', precio: 62700 },
+      { producto: 'PROPLAN ADULTO SMALL', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '12 KG', precio: 62700 },
+      { producto: 'PROPLAN ADULTO SMALL', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 49000 },
+      { producto: 'PROPLAN GATO ADULTO', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '15 KG', precio: 122100 },
+      { producto: 'PROPLAN GATO ADULTO', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 69300 },
+      { producto: 'PROPLAN GATO URINARY', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 76100 },
+      { producto: 'PROPLAN GATO URINARY', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '15 KG', precio: 131200 },
+      { producto: 'PROPLAN KITTEN', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 70400 },
+      { producto: 'PROPLAN PUPPY', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '15 KG', precio: 83600 },
+      { producto: 'PROPLAN PUPPY RAZAS CHICAS', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '12 KG', precio: 70400 },
+      { producto: 'PROPLAN PUPPY RAZAS CHICAS', marca: 'PROPLAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 53900 },
+
+      // MASTER FOOD — PEDIGREE
+      { producto: 'PEDIGREE BISCROK MULTI', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '4 x 500GR', precio: 17600 },
+      { producto: 'PEDIGREE BISCROK MULTI', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '8 x 100GR', precio: 9900 },
+      { producto: 'PEDIGREE DENTASTIX GRANDES', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '10 x 115.5GR', precio: 20900 },
+      { producto: 'PEDIGREE DENTASTIX GRANDES', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '18 x 38.5GR', precio: 13200 },
+      { producto: 'PEDIGREE DENTASTIX RAZA MEDIANA', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '8 x 179.9GR', precio: 22000 },
+      { producto: 'PEDIGREE DENTASTIX RAZA MEDIANA', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '10 x 77.1GR', precio: 13800 },
+      { producto: 'PEDIGREE DENTASTIX RAZAS PEQUEÑAS', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '8 x 110GR', precio: 17900 },
+      { producto: 'PEDIGREE DENTASTIX RAZAS PEQUEÑAS', marca: 'PEDIGREE', categoria: 'Golosinas', presentacion: '10 x 47.1GR', precio: 12600 },
+      { producto: 'PEDIGREE LATAS', marca: 'PEDIGREE', categoria: 'Húmedos', presentacion: '340GR', precio: 2500 },
+      { producto: 'PEDIGREE POUCH', marca: 'PEDIGREE', categoria: 'Húmedos', presentacion: '12U x 100GR', precio: 9100 },
+      { producto: 'PEDIGREE ADULTO RAZAS PEQUEÑAS', marca: 'PEDIGREE', categoria: 'Alimento', presentacion: '15 KG', precio: 35000 },
+      { producto: 'PEDIGREE CARNE POLLO/CEREAL', marca: 'PEDIGREE', categoria: 'Alimento', presentacion: '21 KG', precio: 45500 },
+      { producto: 'PEDIGREE JUNIOR', marca: 'PEDIGREE', categoria: 'Alimento', presentacion: '21 KG', precio: 48900 },
+      { producto: 'PEDIGREE SENIOR', marca: 'PEDIGREE', categoria: 'Alimento', presentacion: '8 KG', precio: 18700 },
+      { producto: 'PEDIGREE VEGETALES', marca: 'PEDIGREE', categoria: 'Alimento', presentacion: '21 KG', precio: 45400 },
+
+      // WHISKAS
+      { producto: 'WHISKAS LATAS SURTIDAS', marca: 'WHISKAS', categoria: 'Húmedos', presentacion: '340GR', precio: 2500 },
+      { producto: 'WHISKAS POUCH', marca: 'WHISKAS', categoria: 'Húmedos', presentacion: '12U x 85GR', precio: 9100 },
+      { producto: 'WHISKAS CARNE', marca: 'WHISKAS', categoria: 'Alimento', presentacion: '10 KG', precio: 35700 },
+      { producto: 'WHISKAS GATITOS', marca: 'WHISKAS', categoria: 'Alimento', presentacion: '10 KG', precio: 35700 },
+      { producto: 'WHISKAS PESCADO', marca: 'WHISKAS', categoria: 'Alimento', presentacion: '10 KG', precio: 35700 },
+      { producto: 'WHISKAS POLLO', marca: 'WHISKAS', categoria: 'Alimento', presentacion: '10 KG', precio: 35700 },
+      { producto: 'WHISKAS SNACK CARNE', marca: 'WHISKAS', categoria: 'Golosinas', presentacion: '11 x 40GR', precio: 14400 },
+      { producto: 'WHISKAS SNACK CARNE', marca: 'WHISKAS', categoria: 'Golosinas', presentacion: '6 x 80GR', precio: 14100 },
+      { producto: 'WHISKAS SNACK POLLO', marca: 'WHISKAS', categoria: 'Golosinas', presentacion: '11 x 40GR', precio: 14400 },
+      { producto: 'WHISKAS SNACK POLLO', marca: 'WHISKAS', categoria: 'Golosinas', presentacion: '6 x 80GR', precio: 14100 },
+      { producto: 'WHISKAS SNACK SALMON', marca: 'WHISKAS', categoria: 'Golosinas', presentacion: '11 x 40GR', precio: 14400 },
+
+      // METRIVE — SABROSITOS
+      { producto: 'SABROSITOS CACHORRO', marca: 'SABROSITOS', categoria: 'Alimento', presentacion: '18 KG', precio: 24800 },
+      { producto: 'SABROSITOS GATO MIX', marca: 'SABROSITOS', categoria: 'Alimento', presentacion: '10 KG', precio: 16400 },
+      { producto: 'SABROSITOS GATO MIX', marca: 'SABROSITOS', categoria: 'Alimento', presentacion: '20 KG', precio: 31000 },
+      { producto: 'SABROSITOS PERRO MIX', marca: 'SABROSITOS', categoria: 'Alimento', presentacion: '15 KG', precio: 18900 },
+      { producto: 'SABROSITOS PERRO MIX', marca: 'SABROSITOS', categoria: 'Alimento', presentacion: '20 + 2 KG', precio: 22300 },
+
+      // MOLINO CHACABUCO — RAZA
+      { producto: 'RAZA GATITOS', marca: 'RAZA', categoria: 'Alimento', presentacion: '8 KG', precio: 17000 },
+      { producto: 'RAZA GATO CASTRADO', marca: 'RAZA', categoria: 'Alimento', presentacion: '10 KG', precio: 22200 },
+      { producto: 'RAZA GATO PESCADO', marca: 'RAZA', categoria: 'Alimento', presentacion: '10 KG', precio: 18600 },
+      { producto: 'RAZA GATO PESCADO', marca: 'RAZA', categoria: 'Alimento', presentacion: '15 KG', precio: 25800 },
+      { producto: 'RAZA GATO POLLO', marca: 'RAZA', categoria: 'Alimento', presentacion: '10 KG', precio: 18600 },
+      { producto: 'RAZA PERRO CACHORRO', marca: 'RAZA', categoria: 'Alimento', presentacion: '15 KG', precio: 20000 },
+      { producto: 'RAZA PERRO CARNE', marca: 'RAZA', categoria: 'Alimento', presentacion: '21 KG', precio: 23800 },
+      { producto: 'RAZA PERRO MIX DE SABORES', marca: 'RAZA', categoria: 'Alimento', presentacion: '21 KG', precio: 23800 },
+      { producto: 'RAZA RAZAS PEQUEÑAS', marca: 'RAZA', categoria: 'Alimento', presentacion: '15 KG', precio: 17700 },
+
+      // MOLINO LA PALMERA
+      { producto: 'BB INICIADOR LA PALMERA', marca: 'LA PALMERA', categoria: 'Aves', presentacion: '25 KG', precio: 13000 },
+      { producto: 'CONEJO LA PALMERA', marca: 'LA PALMERA', categoria: 'Conejos', presentacion: '25 KG', precio: 11400 },
+      { producto: 'ENGORDE LA PALMERA', marca: 'LA PALMERA', categoria: 'Aves', presentacion: '25 KG', precio: 12200 },
+      { producto: 'PONEDORA LA PALMERA', marca: 'LA PALMERA', categoria: 'Aves', presentacion: '25 KG', precio: 12200 },
+
+      // PAÑOPET
+      { producto: 'PAÑOPET ALFOMBRA SANITARIA MAX', marca: 'PAÑOPET', categoria: 'Higiene', presentacion: '60x90 x10U', precio: 11700 },
+      { producto: 'PAÑOPET ALFOMBRA SANITARIA MINI', marca: 'PAÑOPET', categoria: 'Higiene', presentacion: '45x55 x10U', precio: 8200 },
+
+      // PIEDRAS SANITARIAS
+      { producto: 'PELLET SANITARIO PAK', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '15 KG', precio: 7600 },
+      { producto: 'PELLET SANITARIO PAK', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '5x5 KG', precio: 13600 },
+      { producto: 'PIEDRA ABSORSOL', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x2', precio: 8200 },
+      { producto: 'PIEDRA ABSORSOL', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 13700 },
+      { producto: 'PIEDRA ABSORSOL BABY', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x2', precio: 10800 },
+      { producto: 'PIEDRA ALTA GAMA', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 16100 },
+      { producto: 'PIEDRA MICHI FELIZ', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x1.8', precio: 5700 },
+      { producto: 'PIEDRA PERFUMADA LAVANDA', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 20700 },
+      { producto: 'PIEDRA PERFUMADA LIMÓN', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 20700 },
+      { producto: 'PIEDRA PERFUMADA MONTE DE CAMPO', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 20700 },
+      { producto: 'PIEDRA PERFUMADA VAINILLA', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '6x3.6', precio: 20700 },
+      { producto: 'PIEDRAS ONLYCAT AGLUTINANTES', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '5x4', precio: 19600 },
+      { producto: 'PIEDRA ROQUITAS', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '20 KG', precio: 7000 },
+      { producto: 'PIEDRITAS SANITARIAS', marca: 'PIEDRAS', categoria: 'Piedras sanitarias', presentacion: '25 KG', precio: 10000 },
+
+      // PROVET — BALANCE
+      { producto: 'BALANCE TOTAL CACHORRO', marca: 'BALANCE', categoria: 'Alimento', presentacion: '15 KG', precio: 19000 },
+      { producto: 'BALANCE TOTAL PERRO ADULTO', marca: 'BALANCE', categoria: 'Alimento', presentacion: '20 KG', precio: 18600 },
+      { producto: 'BALANCE TOTAL PERRO ADULTO RAZA PEQUEÑA', marca: 'BALANCE', categoria: 'Alimento', presentacion: '15 KG', precio: 18200 },
+      { producto: 'BALANCE ULTRA PRO', marca: 'BALANCE', categoria: 'Alimento', presentacion: '20 KG', precio: 23800 },
+      { producto: 'BALANCE TOTAL GATO PESCADO', marca: 'BALANCE', categoria: 'Alimento', presentacion: '10 KG', precio: 15900 },
+      { producto: 'PROVET ALTA PERFORMANCE', marca: 'PROVET', categoria: 'Alimento', presentacion: '20 KG', precio: 35200 },
+      { producto: 'PROVET CACHORRO', marca: 'PROVET', categoria: 'Alimento', presentacion: '15 KG', precio: 34500 },
+      { producto: 'PROVET GATO ADULTO', marca: 'PROVET', categoria: 'Alimento', presentacion: '7.5 KG', precio: 19800 },
+
+      // PURINA
+      { producto: 'BONELO ADULTO CARNE', marca: 'PURINA', categoria: 'Alimento', presentacion: '20 KG', precio: 28600 },
+      { producto: 'BONELO CACHORRO', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 23600 },
+      { producto: 'BONELO GATO ADULTO', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 34100 },
+      { producto: 'BONZO PERRO ADULTO', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 24800 },
+      { producto: 'CAT CHOW CARNE', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 52800 },
+      { producto: 'CAT CHOW GATITOS', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 62700 },
+      { producto: 'CAT CHOW PESCADO', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 52800 },
+      { producto: 'DOG CHOW ADULTO M/G', marca: 'PURINA', categoria: 'Alimento', presentacion: '20 KG', precio: 40800 },
+      { producto: 'DOG CHOW ADULTO R/CH', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 43000 },
+      { producto: 'DOG CHOW CACHORRO R/G', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 48400 },
+      { producto: 'DOG CHOW CACHORRO R/CH', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 50700 },
+      { producto: 'DOGUI CACHORRO', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 29100 },
+      { producto: 'DOGUI CARNE', marca: 'PURINA', categoria: 'Alimento', presentacion: '21 KG', precio: 26400 },
+      { producto: 'GATI CARNE Y POLLO A LA JARDINERA', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 30000 },
+      { producto: 'GATI PESCADO Y SALMON A LA PRIMAVERA', marca: 'PURINA', categoria: 'Alimento', presentacion: '15 KG', precio: 30000 },
+
+      // ROPA PARA MASCOTAS — CAPA POLAR
+      { producto: 'CAPA POLAR ESTAMPADA T20', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 2100 },
+      { producto: 'CAPA POLAR ESTAMPADA T25', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 2200 },
+      { producto: 'CAPA POLAR ESTAMPADA T30', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 2300 },
+      { producto: 'CAPA POLAR ESTAMPADA T35', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 2600 },
+      { producto: 'CAPA POLAR ESTAMPADA T40', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 2900 },
+      { producto: 'CAPA POLAR ESTAMPADA T45', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 3000 },
+      { producto: 'CAPA POLAR ESTAMPADA T50', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 3900 },
+      { producto: 'CAPA POLAR ESTAMPADA T55', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4200 },
+      { producto: 'CAPA POLAR ESTAMPADA T60', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4500 },
+      { producto: 'CAPA POLAR ESTAMPADA T65', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4700 },
+      { producto: 'CAPA POLAR ESTAMPADA T70', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 6500 },
+      { producto: 'CAPA POLAR ESTAMPADA T75', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 7200 },
+
+      // ROPA — BUZO POLAR CON MANGA
+      { producto: 'POLAR BUZO C/MANGA T20', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 3500 },
+      { producto: 'POLAR BUZO C/MANGA T25', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 3600 },
+      { producto: 'POLAR BUZO C/MANGA T30', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4000 },
+      { producto: 'POLAR BUZO C/MANGA T35', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4000 },
+      { producto: 'POLAR BUZO C/MANGA T40', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4200 },
+      { producto: 'POLAR BUZO C/MANGA T45', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4400 },
+      { producto: 'POLAR BUZO C/MANGA T50', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4600 },
+      { producto: 'POLAR BUZO C/MANGA T55', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 4800 },
+      { producto: 'POLAR BUZO C/MANGA T60', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 5400 },
+      { producto: 'POLAR BUZO C/MANGA T65', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 5800 },
+      { producto: 'POLAR BUZO C/MANGA T70', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 7200 },
+      { producto: 'POLAR BUZO C/MANGA T75', marca: 'ROPA', categoria: 'Ropa', presentacion: '', precio: 8100 },
+
+      // ROYAL CANIN SUPER PREMIUM (incluye raza, vet y fisiológicos)
+      { producto: 'PERFORMANCE GATO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 40100 },
+      { producto: 'PERFORMANCE GATO KITTEN', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 42900 },
+      { producto: 'PERFORMANCE ADULTO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '15 KG', precio: 0 },
+      { producto: 'PERFORMANCE ADULTO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '20 KG', precio: 56300 },
+      { producto: 'PERFORMANCE PUPPY', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '15 KG', precio: 49500 },
+      { producto: 'PERFORMANCE WEIGHT CONTROL', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '15 KG', precio: 49500 },
+
+      { producto: 'ROYAL AGEING +12 GATO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '2 KG', precio: 27500 },
+      { producto: 'ROYAL BULLDOG ENGLISH PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 53800 },
+      { producto: 'ROYAL BULLDOG FRANCES', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 25000 },
+      { producto: 'ROYAL BULLDOG FRANCES', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 50100 },
+      { producto: 'ROYAL BULLDOG FRANCES JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 29500 },
+      { producto: 'ROYAL CALM CANINE', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 18900 },
+      { producto: 'ROYAL CALM GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 26900 },
+      { producto: 'ROYAL CARDIAC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 20900 },
+      { producto: 'ROYAL CARDIAC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 74800 },
+      { producto: 'ROYAL CHIHUAHUA ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9400 },
+      { producto: 'ROYAL DACHSHUND', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 26400 },
+      { producto: 'ROYAL DERMACOMFORT MAXI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '10 KG', precio: 61600 },
+      { producto: 'ROYAL DERMACOMFORT MEDIUM', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '10 KG', precio: 61600 },
+      { producto: 'ROYAL DERMACOMFORT MEDIUM', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '3 KG', precio: 25300 },
+      { producto: 'ROYAL DERMACOMFORT MINI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '1 KG', precio: 9600 },
+      { producto: 'ROYAL DERMACOMFORT MINI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '3 KG', precio: 25300 },
+      { producto: 'ROYAL DIABETIC FELINE', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 25800 },
+      { producto: 'ROYAL DIABETIC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 75300 },
+      { producto: 'ROYAL DIABETIC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 20500 },
+      { producto: 'ROYAL FIT 32', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 17900 },
+      { producto: 'ROYAL FIT 32', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '15 KG', precio: 115500 },
+      { producto: 'ROYAL FIT 32', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 67100 },
+      { producto: 'ROYAL GASTROINTESTINAL', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 64600 },
+      { producto: 'ROYAL GASTROINTESTINAL GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 26900 },
+      { producto: 'ROYAL GASTROINTESTINAL JUNIOR', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 17900 },
+      { producto: 'ROYAL GASTROINTESTINAL PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 18100 },
+      { producto: 'ROYAL GATO ACTIVE +7', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 19900 },
+      { producto: 'ROYAL GIANT ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 83000 },
+      { producto: 'ROYAL GIANT JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 92400 },
+      { producto: 'ROYAL HAIRBALL', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 21400 },
+      { producto: 'ROYAL HEPATIC GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 20800 },
+      { producto: 'ROYAL HEPATIC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 14800 },
+      { producto: 'ROYAL HEPATIC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 72400 },
+      { producto: 'ROYAL HIPOALLERGENIC', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 77000 },
+      { producto: 'ROYAL HIPOALLERGENIC GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 31800 },
+      { producto: 'ROYAL HIPOALLERGENIC PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 22100 },
+      { producto: 'ROYAL HIPOALLERGENIC PUPPY', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 22700 },
+      { producto: 'ROYAL HIPOALLERGENIC SMALL', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 22600 },
+      { producto: 'ROYAL INDOOR', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 19200 },
+      { producto: 'ROYAL INDOOR', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 73700 },
+      { producto: 'ROYAL INDOOR 7+', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 19900 },
+      { producto: 'ROYAL INDOOR 7+', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 77100 },
+      { producto: 'ROYAL JACK RUSSELL ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 27300 },
+      { producto: 'ROYAL JACK RUSSELL PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 29700 },
+      { producto: 'ROYAL KITTEN', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 20500 },
+      { producto: 'ROYAL KITTEN 36', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 67100 },
+      { producto: 'ROYAL MAXI ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 79100 },
+      { producto: 'ROYAL MAXI ADULTO 5+', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 96500 },
+      { producto: 'ROYAL MAXI ADULTO 8+', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 96500 },
+      { producto: 'ROYAL MAXI PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 85500 },
+      { producto: 'ROYAL MEDIUM ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 79100 },
+      { producto: 'ROYAL MEDIUM ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 23000 },
+      { producto: 'ROYAL MEDIUM AGEING 10+', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 95300 },
+      { producto: 'ROYAL MEDIUM PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 25700 },
+      { producto: 'ROYAL MEDIUM PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 85500 },
+      { producto: 'ROYAL MEDIUM STARTER', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 25600 },
+      { producto: 'ROYAL MINI ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 8700 },
+      { producto: 'ROYAL MINI ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 24000 },
+      { producto: 'ROYAL MINI ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 47700 },
+      { producto: 'ROYAL MINI ADULTO +8', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9200 },
+      { producto: 'ROYAL MINI ADULTO +8', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 25900 },
+      { producto: 'ROYAL MINI AGEING +12', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9200 },
+      { producto: 'ROYAL MINI AGEING +12', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 25900 },
+      { producto: 'ROYAL MINI INDOOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 24500 },
+      { producto: 'ROYAL MINI POODLE', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9100 },
+      { producto: 'ROYAL MINI POODLE', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 26500 },
+      { producto: 'ROYAL MINI POODLE', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 44000 },
+      { producto: 'ROYAL MINI POODLE JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 30800 },
+      { producto: 'ROYAL MINI POODLE JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9500 },
+      { producto: 'ROYAL MINI PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '15 KG', precio: 86400 },
+      { producto: 'ROYAL MINI PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 8700 },
+      { producto: 'ROYAL MINI PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 24900 },
+      { producto: 'ROYAL MINI PUPPY', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 44700 },
+      { producto: 'ROYAL MINI STARTER', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9300 },
+      { producto: 'ROYAL MINI STARTER', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 27300 },
+      { producto: 'ROYAL MOBILITY SUPPORT', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 80300 },
+      { producto: 'ROYAL MOTHER & BABYCAT', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 21400 },
+      { producto: 'ROYAL PERSIAN', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1.5 KG', precio: 22400 },
+      { producto: 'ROYAL PERSIAN', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '7.5 KG', precio: 67100 },
+      { producto: 'ROYAL POUCH G-I FELINE', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 28100 },
+      { producto: 'ROYAL POUCH HAIR SKIN', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 23900 },
+      { producto: 'ROYAL POUCH INSTINCTIVE CAT +7', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 23900 },
+      { producto: 'ROYAL KITTEN POUCH', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 23900 },
+      { producto: 'ROYAL POUCH MINI ADULTO', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 17500 },
+      { producto: 'ROYAL POUCH RENAL FELINE', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 28100 },
+      { producto: 'ROYAL POUCH URINARY FELINE', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '12 x 0.085 KG', precio: 28100 },
+      { producto: 'ROYAL RECOVERY LATA', marca: 'ROYAL CANIN', categoria: 'Húmedos', presentacion: '0.2 KG', precio: 4200 },
+      { producto: 'ROYAL RENAL GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '2 KG', precio: 24500 },
+      { producto: 'ROYAL RENAL PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 13200 },
+      { producto: 'ROYAL RENAL PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 66000 },
+      { producto: 'ROYAL SATIETY GATO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 18400 },
+      { producto: 'ROYAL SATIETY PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 13700 },
+      { producto: 'ROYAL SATIETY PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '15 KG', precio: 91600 },
+      { producto: 'ROYAL SCHNAUZER', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 27000 },
+      { producto: 'ROYAL SENSIBLE', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 19100 },
+      { producto: 'ROYAL SENSIBLE', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 74800 },
+      { producto: 'ROYAL STERILISED MAXI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '7.5 KG', precio: 63500 },
+      { producto: 'ROYAL STERILISED MEDIUM', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '7.5 KG', precio: 63500 },
+      { producto: 'ROYAL STERILISED MINI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '3 KG', precio: 27400 },
+      { producto: 'ROYAL URINARY CARE', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 21400 },
+      { producto: 'ROYAL URINARY CARE', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 80300 },
+      { producto: 'ROYAL URINARY GATO S/O', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 21400 },
+      { producto: 'ROYAL URINARY GATO S/O', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '7.5 KG', precio: 78100 },
+      { producto: 'ROYAL URINARY PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '1.5 KG', precio: 14600 },
+      { producto: 'ROYAL URINARY PERRO', marca: 'ROYAL CANIN', categoria: 'Vet', presentacion: '10 KG', precio: 74800 },
+      { producto: 'ROYAL WEIGHT CARE GATO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 84500 },
+      { producto: 'ROYAL WEIGHT CARE GATO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 21500 },
+      { producto: 'ROYAL WEIGHT CARE MAXI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '10 KG', precio: 64900 },
+      { producto: 'ROYAL WEIGHT CARE MEDIUM', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '10 KG', precio: 64900 },
+      { producto: 'ROYAL WEIGHT CARE MEDIUM', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '3 KG', precio: 26900 },
+      { producto: 'ROYAL WEIGHT CARE MINI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '1 KG', precio: 9700 },
+      { producto: 'ROYAL WEIGHT CARE MINI', marca: 'ROYAL CANIN', categoria: 'Fisiológico', presentacion: '3 KG', precio: 26900 },
+      { producto: 'ROYAL WEIGHT CONTROL CASTRADO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '1.5 KG', precio: 19200 },
+      { producto: 'ROYAL WEIGHT CONTROL CASTRADO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '12 KG', precio: 99000 },
+      { producto: 'ROYAL WEIGHT CONTROL CASTRADO', marca: 'ROYAL CANIN', categoria: 'Alimento', presentacion: '3 KG', precio: 37200 },
+      { producto: 'ROYAL YORKSHIRE ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9100 },
+      { producto: 'ROYAL YORKSHIRE ADULTO', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 26700 },
+      { producto: 'ROYAL YORKSHIRE JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '1 KG', precio: 9500 },
+      { producto: 'ROYAL YORKSHIRE JUNIOR', marca: 'ROYAL CANIN', categoria: 'Raza', presentacion: '3 KG', precio: 29200 },
+
+      // SALADILLO PETS
+      { producto: 'DOG SELECTION ADULTO RAZAS CHICAS', marca: 'DOG SELECTION', categoria: 'Alimento', presentacion: '15 KG', precio: 21800 },
+      { producto: 'DOG SELECTION CRIADORES ADULTO', marca: 'DOG SELECTION', categoria: 'Alimento', presentacion: '21 KG', precio: 28900 },
+      { producto: 'DOG SELECTION CRIADORES CACHORRO', marca: 'DOG SELECTION', categoria: 'Alimento', presentacion: '15 KG', precio: 22900 },
+      { producto: 'DOG SELECTION CRIADORES CACHORRO', marca: 'DOG SELECTION', categoria: 'Alimento', presentacion: '21 KG', precio: 31600 },
+      { producto: 'DOG SELECTION CRIADORES HIPOALERGENICO', marca: 'DOG SELECTION', categoria: 'Alimento', presentacion: '15 KG', precio: 26400 },
+      { producto: 'GRAN CAMPEON MAINTENANCE', marca: 'GRAN CAMPEON', categoria: 'Alimento', presentacion: '21 KG', precio: 19800 },
+      { producto: 'PACHA GATO PESCADO', marca: 'PACHA', categoria: 'Alimento', presentacion: '10 KG', precio: 20400 },
+      { producto: 'PACHA PERRO ADULTO', marca: 'PACHA', categoria: 'Alimento', presentacion: '22 KG', precio: 19800 },
+      { producto: 'ROSCO GATO COCKTAIL', marca: 'ROSCO', categoria: 'Alimento', presentacion: '10 KG', precio: 19600 },
+      { producto: 'ROSCO PERRO COCKTAIL', marca: 'ROSCO', categoria: 'Alimento', presentacion: '15 KG', precio: 19400 },
+      { producto: 'TIERNITOS CACHORRO', marca: 'TIERNITOS', categoria: 'Alimento', presentacion: '22 KG', precio: 25700 },
+      { producto: 'TIERNITOS CARNE', marca: 'TIERNITOS', categoria: 'Alimento', presentacion: '22 KG', precio: 22600 },
+
+      // SHAMPOO OSSPRET
+      { producto: 'OSSPRET CACHORRO PH CONTROLADO', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 4200 },
+      { producto: 'OSSPRET DOBLE', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 5400 },
+      { producto: 'OSSPRET ENJUAGUE LACIO', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 6300 },
+      { producto: 'OSSPRET ENJUAGUE MAYOR VOLUMEN', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 6300 },
+      { producto: 'OSSPRET HIPOALERGENICO', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 4700 },
+      { producto: 'OSSPRET P/BLANCO', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 5100 },
+      { producto: 'OSSPRET P/NEGRO', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 5100 },
+      { producto: 'OSSPRET PULGUICIDA GARRAPATICIDA', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 5100 },
+      { producto: 'OSSPRET AQUA-ECTO P.G.P.', marca: 'OSSPRET', categoria: 'Baños', presentacion: '250 ML', precio: 5000 },
+
+      // VIRUTAS
+      { producto: 'VIRUTA PRENSADA', marca: 'VIRUTAS', categoria: 'Cama', presentacion: 'x10U', precio: 13200 },
+
+      // VITAL CAN — BELCAN/BELCAT/HOP!/VITAL BALANCED/COMPLETE/PREMIUM
+      { producto: 'BELCAN PERRO', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '22 KG', precio: 19400 },
+      { producto: 'BELCAN PERRO SAFETY PACK', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '24 KG', precio: 22500 },
+      { producto: 'BELCAT GATO', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '10 KG', precio: 16300 },
+      { producto: 'BELCAT GATO SAFETY PACK', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '24 KG', precio: 36600 },
+      { producto: 'HOP! GATO ADULTO', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '15 KG', precio: 23000 },
+      { producto: 'HOP! GATO KITTEN', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '7.5 KG', precio: 12900 },
+      { producto: 'HOP! PERRO ADULTO R/MED/GRANDE', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '21 KG', precio: 22000 },
+      { producto: 'HOP! PERRO ADULTO RAZAS PEQUEÑAS', marca: 'VITAL CAN', categoria: 'Alimento', presentacion: '21 KG', precio: 22000 },
+
+      // VITAL BALANCED (Gato y Perro)
+      { producto: 'VITAL BALANCED GATO ADULTO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 39900 },
+      { producto: 'VITAL BALANCED GATO ADULTO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '15 KG', precio: 67500 },
+      { producto: 'VITAL BALANCED GATO CONTROL PH', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 44200 },
+      { producto: 'VITAL BALANCED GATO CORDERO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 34600 },
+      { producto: 'VITAL BALANCED GATO CTRL/PESO/CASTRADO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 44200 },
+      { producto: 'VITAL BALANCED GATO KITTEN', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 44400 },
+      { producto: 'VITAL BALANCED PERRO ADULTO R/GRANDE', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '20 KG', precio: 44400 },
+      { producto: 'VITAL BALANCED PERRO ADULTO R/MEDIANA', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '20 KG', precio: 44400 },
+      { producto: 'VITAL BALANCED PERRO ADULTO R/PEQUEÑAS', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '15 KG', precio: 37400 },
+      { producto: 'VITAL BALANCED PERRO CACHORRO R/GRANDE', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '20 KG', precio: 55900 },
+      { producto: 'VITAL BALANCED PERRO CACHORRO R/MEDIANA', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '20 KG', precio: 55900 },
+      { producto: 'VITAL BALANCED PERRO CACHORRO R/PEQUEÑA', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '7.5 KG', precio: 28900 },
+      { producto: 'VITAL BALANCED PERRO CONTROL/PESO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '20 KG', precio: 55400 },
+      { producto: 'VITAL BALANCED PERRO NATURAL/R CORDERO', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '15 KG', precio: 46200 },
+      { producto: 'VITAL BALANCED PERRO SENIOR R/GRANDE', marca: 'VITAL BALANCED', categoria: 'Alimento', presentacion: '15 KG', precio: 40600 },
+
+      // VITAL COMPLETE
+      { producto: 'VITAL COMPLETE GATO ADULTO', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '15 KG', precio: 41800 },
+      { producto: 'VITAL COMPLETE GATO ADULTO', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 25100 },
+      { producto: 'VITAL COMPLETE GATO CTRL/PESO/CASTRADO', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 28200 },
+      { producto: 'VITAL COMPLETE GATO KITTEN', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '15 KG', precio: 43500 },
+      { producto: 'VITAL COMPLETE GATO URINARY', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '7.5 KG', precio: 29100 },
+      { producto: 'VITAL COMPLETE PERRO ADULTO M/G', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '20 KG', precio: 33200 },
+      { producto: 'VITAL COMPLETE PERRO ADULTO R/CH', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '20 KG', precio: 35800 },
+      { producto: 'VITAL COMPLETE PERRO ADULTO SENIOR', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '20 KG', precio: 38400 },
+      { producto: 'VITAL COMPLETE PERRO CACHORRO', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '20 KG', precio: 37400 },
+      { producto: 'VITAL COMPLETE PERRO CONTROL/PESO', marca: 'VITAL COMPLETE', categoria: 'Alimento', presentacion: '20 KG', precio: 39500 },
+
+      // VITAL PREMIUM
+      { producto: 'VITAL PREMIUM GATO ADULTO', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '15 KG', precio: 46100 },
+      { producto: 'VITAL PREMIUM GATO ADULTO SAFETY PACK', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '24 KG', precio: 74100 },
+      { producto: 'VITAL PREMIUM GATO KITTEN', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '7.5 KG', precio: 25000 },
+      { producto: 'VITAL PREMIUM GATO URINARY', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '7.5 KG', precio: 26300 },
+      { producto: 'VITAL PREMIUM PERRO ADULTO', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '20 KG', precio: 31700 },
+      { producto: 'VITAL PREMIUM PERRO ADULTO CORDERO', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '20 KG', precio: 37200 },
+      { producto: 'VITAL PREMIUM PERRO ADULTO R/PEQUEÑAS', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '20 KG', precio: 32400 },
+      { producto: 'VITAL PREMIUM PERRO ADULTO SAFETY PACK', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '24 KG', precio: 38900 },
+      { producto: 'VITAL PREMIUM PERRO CACHORRO', marca: 'VITAL PREMIUM', categoria: 'Alimento', presentacion: '20 KG', precio: 36800 },
+
+      // VITALCROPS — CATPRO & DOGPRO
+      { producto: 'CATPRO CASTRADOS/INDOOR', marca: 'CATPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 55500 },
+      { producto: 'CATPRO GATO KITTEN', marca: 'CATPRO', categoria: 'Alimento', presentacion: '7.5 KG', precio: 30500 },
+      { producto: 'CATPRO GATOS ADULTO', marca: 'CATPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 54700 },
+      { producto: 'CATPRO LATA CARNE', marca: 'CATPRO', categoria: 'Húmedos', presentacion: '340 GR', precio: 2200 },
+      { producto: 'CATPRO LATA SARDINA', marca: 'CATPRO', categoria: 'Húmedos', presentacion: '340 GR', precio: 2200 },
+      { producto: 'DOGPRO ADULTO', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '20 KG', precio: 41800 },
+      { producto: 'DOGPRO ADULTO DERMA CARE', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 40700 },
+      { producto: 'DOGPRO ADULTO MINI', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '20 KG', precio: 60500 },
+      { producto: 'DOGPRO ADULTO M/PEQUEÑA', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 37100 },
+      { producto: 'DOGPRO ADULTO SENIOR', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 37900 },
+      { producto: 'DOGPRO CACHORROS', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '15 KG', precio: 40000 },
+      { producto: 'DOGPRO LATA', marca: 'DOGPRO', categoria: 'Húmedos', presentacion: '340 GR', precio: 2200 },
+      { producto: 'DOGPRO MINI PERRO ADULTOS', marca: 'DOGPRO', categoria: 'Alimento', presentacion: '7.5 KG', precio: 25300 },
+
+      // ZIMPI
+      { producto: 'ZIMPI PERRO', marca: 'ZIMPI', categoria: 'Alimento', presentacion: '25 KG', precio: 15200 },
+      { producto: 'ZIMPI PERRO', marca: 'ZIMPI', categoria: 'Alimento', presentacion: '15 KG', precio: 10700 },
+      { producto: 'ZIMPI GATO', marca: 'ZIMPI', categoria: 'Alimento', presentacion: '15 KG', precio: 17900 },
+
+      // VAGONETA / ESTAMPA / PROFESIONAL VET
+      { producto: 'VAGONETA GATO ADULTO', marca: 'VAGONETA', categoria: 'Alimento', presentacion: '20 KG', precio: 34000 },
+      { producto: 'VAGONETA PERRO ADULTO', marca: 'VAGONETA', categoria: 'Alimento', presentacion: '20 KG', precio: 21200 },
+      { producto: 'ESTAMPA PLUS PERRO ADULTO', marca: 'ESTAMPA PLUS', categoria: 'Alimento', presentacion: '20 KG', precio: 34000 },
+      { producto: 'PROFESIONAL VET URINARY GATO', marca: 'PROFESIONAL VET', categoria: 'Alimento', presentacion: '7.5 KG', precio: 32500 },
+    ];
+
+    DATA.forEach(p => {
+  if (p.precio > 0) { // solo si tiene precio
+    p.precio = Math.round(p.precio * 1.0);
+  }
+});
+
+    // Render dinámico
+    const bodyEl = document.getElementById('resultsBody');
+    const emptyEl = document.getElementById('emptyState');
+    const searchEl = document.getElementById('searchInput');
+    const catEl = document.getElementById('categorySelect');
+    const brandEl = document.getElementById('brandSelect');
+
+    // Poblar selects de categorías y marcas
+    const categories = Array.from(new Set(DATA.map(d => d.categoria))).sort();
+    const brands = Array.from(new Set(DATA.map(d => d.marca))).sort();
+    for (const c of categories) {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      catEl.appendChild(opt);
+    }
+    for (const b of brands) {
+      const opt = document.createElement('option');
+      opt.value = b; opt.textContent = b;
+      brandEl.appendChild(opt);
+    }
+
+    function formatPrice(n) {
+      if (n === 0) return 'Consultar';
+      return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+    }
+
+    function render(rows) {
+      bodyEl.innerHTML = '';
+      if (!rows.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+      emptyEl.style.display = 'none';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            ${r.producto}
+            ${r.precio === 0 ? ' <span class="badge">consultar</span>' : ''}
+          </td>
+          <td>${r.marca}</td>
+          <td><span class="badge">${r.categoria}</span></td>
+          <td>${r.presentacion || '-'}</td>
+          <td class="price">${formatPrice(r.precio)}</td>
+        `;
+        bodyEl.appendChild(tr);
+      }
+    }
+
+    function applyFilters() {
+      const q = norm(searchEl.value);
+      const cat = catEl.value;
+      const brand = brandEl.value;
+      const filtered = DATA.filter(d => {
+        const text = `${d.producto} ${d.marca} ${d.categoria} ${d.presentacion}`;
+        const matchesQ = !q || norm(text).includes(q);
+        const matchesCat = !cat || d.categoria === cat;
+        const matchesBrand = !brand || d.marca === brand;
+        return matchesQ && matchesCat && matchesBrand;
+      });
+      render(filtered);
+    }
+
+    searchEl.addEventListener('input', applyFilters);
+    catEl.addEventListener('change', applyFilters);
+    brandEl.addEventListener('change', applyFilters);
+
+    // Inicial
+    render(DATA);
+  </script>
+</body>
+</html>
